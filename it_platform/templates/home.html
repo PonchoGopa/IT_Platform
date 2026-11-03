@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 <div class="dashboard-heading"><p class="eyebrow">PANEL GENERAL</p><h1>Todo tu IT, conectado.</h1><p class="muted">Una vista clara de tus equipos, accesos y solicitudes.</p></div>
-{% if counts %}<div class="cards">{% for label, value in counts.items() %}<section class="card stat-card"><p class="muted">{{ label }}</p><strong class="metric">{{ value }}</strong><span class="stat-line" aria-hidden="true"></span></section>{% endfor %}</div>{% endif %}
+{% if counts %}<div class="cards">{% for state, label in statuses.items() %}<a class="card stat-card" href="{{ url_for('main.assets', status=state) }}" aria-label="Ver equipos: {{ label }}"><p class="muted">{{ label }}</p><strong class="metric">{{ counts[label] }}</strong><span class="stat-line" aria-hidden="true"></span></a>{% endfor %}</div>{% endif %}
 <div class="section-heading"><h2>Tu espacio de trabajo</h2><span class="muted">Accesos rápidos</span></div>
 <div class="module-grid">
 <section class="card module-card"><span class="module-icon" aria-hidden="true">▦</span><h2>Equipos y asignaciones</h2><p class="muted">Consulta el inventario, responsables e historial de cada equipo.</p><a class="module-link" href="{{ url_for('main.assets') }}">Ver equipos <span aria-hidden="true">↗</span></a></section>

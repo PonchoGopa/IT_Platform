@@ -50,6 +50,9 @@ p { line-height: 1.65; }
 .cards .card { margin: 0; }
 .metric { display: block; font-size: 36px; line-height: 1.2; letter-spacing: -1.5px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat-card { position: relative; overflow: hidden; }
+.stat-card { color: inherit; text-decoration: none; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.stat-card:hover, .stat-card:focus-visible { border-color: #c6d6f5; box-shadow: 0 6px 18px #1e417b0d; transform: translateY(-2px); }
+.stat-card:focus-visible { outline: 2px solid #4269ab; outline-offset: 3px; }
 .stat-card p { margin: 0 0 20px; font-size: 12px; }
 .stat-line { display: block; height: 3px; width: 28px; border-radius: 3px; margin-top: 22px; background: #99b6f3; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 38px 0 18px; }

@@ -7,8 +7,12 @@
     <option value="">Todas las categorías</option>
     {% for key, group in asset_groups.items() %}<option value="{{ key }}" {% if selected_group == key %}selected{% endif %}>{{ group.label }}</option>{% endfor %}
   </select>
+  {% if is_it %}<select name="status" aria-label="Filtrar por estado">
+    <option value="">Todos los estados</option>
+    {% for key, label in statuses.items() %}<option value="{{ key }}" {% if selected_status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>{% endif %}
   <button>Buscar</button>
-  {% if query or selected_group %}<a href="{{ url_for('main.assets') }}">Limpiar</a>{% endif %}
+  {% if query or selected_group or selected_status %}<a href="{{ url_for('main.assets') }}">Limpiar</a>{% endif %}
 </form>
 <div class="card table"><table>
 <thead><tr><th>Alias / código</th><th>Categoría</th><th>Equipo / tipo</th><th>Serie</th><th>Ubicación</th><th>Estado</th></tr></thead>

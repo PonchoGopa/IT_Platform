@@ -44,9 +44,14 @@ def employees():
 def assets():
     query = request.args.get("q", "").strip()[:100]
     selected_group = request.args.get("group", "")
+    selected_status = request.args.get("status", "")
     if selected_group and selected_group not in ASSET_GROUPS:
         abort(400)
+    if selected_status and selected_status not in STATUSES:
+        abort(400)
     stmt = db.select(Asset)
+    if selected_status:
+        stmt = stmt.where(Asset.status == selected_status)
     if selected_group:
         types = ASSET_GROUPS[selected_group]["types"]
         stmt = stmt.where(Asset.category.in_(types)) if selected_group != "other" else stmt.where(
@@ -57,7 +62,8 @@ def assets():
     if query:
         stmt = stmt.where(or_(Asset.alias.contains(query), Asset.code.contains(query), Asset.serial.contains(query), Asset.model.contains(query)))
     rows = db.session.scalars(stmt.order_by(Asset.code).limit(200)).all()
-    return render_template("assets.html", rows=rows, query=query, selected_group=selected_group)
+    return render_template("assets.html", rows=rows, query=query, selected_group=selected_group,
+                           selected_status=selected_status)
 
 
 @bp.route("/assets/new", methods=["GET", "POST"])
