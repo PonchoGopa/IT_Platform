@@ -15,11 +15,11 @@
   {% if query or selected_group or selected_status %}<a href="{{ url_for('main.assets') }}">Limpiar</a>{% endif %}
 </form>
 <div class="card table"><table>
-<thead><tr><th>Alias / código</th><th>Categoría</th><th>Equipo / tipo</th><th>Serie</th><th>Ubicación</th><th>Estado</th></tr></thead>
+<thead><tr><th>Alias / código</th><th>Categoría</th><th>Equipo / tipo</th><th>Empleado</th><th>Ubicación</th><th>Estado</th></tr></thead>
 <tbody>{% for a in rows %}<tr>
 <td><a href="{{ url_for('main.asset_detail', asset_id=a.id) }}">{{ a.display_name }}</a></td>
 <td>{{ asset_groups[group_for_type(a.category)].label }}</td>
-<td>{{ a.category }} · {{ a.brand }} {{ a.model }}</td><td>{{ a.serial or '-' }}</td><td>{{ a.location }}</td><td><span class="badge">{{ statuses[a.status] }}</span></td>
+<td>{{ a.category }} · {{ a.brand }} {{ a.model }}</td><td>{{ assignments.get(a.id, 'Disponible') }}</td><td>{{ a.location }}</td><td><span class="badge">{{ statuses[a.status] }}</span></td>
 </tr>{% else %}<tr><td colspan="6">No hay equipos para mostrar.</td></tr>{% endfor %}</tbody>
 </table></div><p class="muted">Hasta 200 resultados. Usa los filtros para acotar.</p>
 {% endblock %}

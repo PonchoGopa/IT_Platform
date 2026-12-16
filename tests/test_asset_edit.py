@@ -14,7 +14,7 @@ def test_edit_asset_preserves_assignment_and_audits(app):
     response = client.get("/assets/1/edit")
     assert response.status_code == 200 and b'PC-001' in response.data
     payload = {"code": "PC-001", "serial": "SERIE-123", "category": "Laptop", "brand": "HP",
-               "model": "ProBook", "location": "IT", "specs": "16 GB RAM", "status": "retired"}
+               "model": "ProBook", "location": "Oficina Principal", "specs": "16 GB RAM", "status": "retired"}
     assert client.post("/assets/1/edit", data=payload).status_code == 302
     with app.app_context():
         asset = db.session.get(Asset, 1)
@@ -41,6 +41,23 @@ def test_edit_rejects_duplicates_and_invalid_fields(app):
     assert client.post("/assets/1/edit", data=payload).status_code == 200
     with app.app_context():
         assert db.session.get(Asset, 1).code == "PC-001"
+
+
+def test_location_only_accepts_predefined_values(app):
+    client = app.test_client()
+    login(client)
+    page = client.get("/assets/1/edit").get_data(as_text=True)
+    for location in ["Oficina Principal", "Oficina Gerencia", "Oficina Piso",
+                     "Taller de mantenimiento", "Oficina de embarques"]:
+        assert location in page
+    payload = {"code": "PC-001", "category": "Laptop", "location": "IT"}
+    assert client.post("/assets/1/edit", data=payload).status_code == 200
+    with app.app_context():
+        assert db.session.get(Asset, 1).location == ""
+    payload["location"] = "Oficina Piso"
+    assert client.post("/assets/1/edit", data=payload).status_code == 302
+    with app.app_context():
+        assert db.session.get(Asset, 1).location == "Oficina Piso"
 
 
 def test_edit_permissions_and_csrf(app):
