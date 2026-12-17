@@ -9,7 +9,7 @@ from .asset_categories import ASSET_GROUPS, ASSET_TYPES, group_for_type
 
 bp = Blueprint("main", __name__)
 CATEGORIES = ASSET_TYPES
-STATUSES = {"available": "Disponible", "assigned": "Asignado", "repair": "En reparación", "retired": "Dado de baja"}
+STATUSES = {"available": "Disponible", "assigned": "Asignado", "repair": "En reparación", "retired": "Baja"}
 ASSET_LOCATIONS = ("Oficina Principal", "Oficina Gerencia", "Oficina Piso", "Taller de mantenimiento", "Oficina de embarques")
 
 
@@ -226,13 +226,20 @@ def asset_status(asset_id):
     if not asset:
         abort(404)
     status = request.form.get("status")
-    if status not in ("available", "repair", "retired") or asset.status == "assigned":
+    if status not in ("available", "repair", "retired") or (asset.status == "assigned" and status != "retired"):
         db.session.rollback()
-        flash("Devuelve primero el equipo asignado y selecciona un estado válido.", "error")
+        flash("Devuelve primero el equipo asignado o selecciona Baja para retirarlo conservando su historial.", "error")
     else:
+        if status == "retired":
+            active = db.session.scalars(db.select(Assignment).where(
+                Assignment.asset_id == asset.id, Assignment.ended_at.is_(None))).all()
+            for assignment in active:
+                assignment.ended_at = now()
         asset.status = status
         audit("asset.status." + status, asset.id)
         db.session.commit()
+        if status == "retired":
+            flash("Equipo dado de baja. Su información e historial se conservan.")
     return redirect(url_for("main.asset_detail", asset_id=asset_id))
 
 

@@ -91,6 +91,10 @@ Los formularios de gestión detectan revisiones desactualizadas para evitar sobr
 
 IT puede abrir Inventario, seleccionar el equipo y usar Editar equipo para corregir código, serie, tipo, marca, modelo, ubicación y características. Se validan duplicados y longitudes. La auditoría registra cada campo modificado, actor y fecha, sin guardar el contenido anterior. Las asignaciones y los tickets permanecen vinculados al mismo ID. Estado y responsable se gestionan mediante sus operaciones específicas. Esta actualización no necesita cambios de tablas.
 
+## Baja de equipos
+
+IT puede cambiar el estado de un equipo a **Baja** desde su ficha. La baja no elimina el registro: se conservan todos los datos del equipo, su historial de asignaciones, tickets relacionados, mantenimientos, respaldos y credenciales. Si el equipo tiene una asignación vigente, esta se cierra automáticamente con su fecha de devolución y permanece en el historial. Los equipos dados de baja no pueden asignarse, siguen consultables con el filtro Baja del inventario y pueden reactivarse cambiando su estado. Esta actualización no necesita cambios de tablas.
+
 ## Bóveda de credenciales
 
 Disponible desde Credenciales y desde el expediente de un equipo. Cifrado autenticado con clave externa, versiones, confirmación de contraseña de IT Platform y acceso global para IT mediante permiso explícito. Instrucciones de activación, respaldo y recuperación en `docs/boveda.md`. No habilitar secretos reales sin HTTPS y sin probar recuperación de clave y base.

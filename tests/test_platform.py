@@ -61,6 +61,49 @@ def test_assignment_history_and_owner_scope(app, monkeypatch):
         assert history[1].ended_at is None
 
 
+def test_retired_status_retires_equipment_and_preserves_information(app, monkeypatch):
+    from datetime import date
+    from it_platform.models import AssetService, Audit, Ticket
+    monkeypatch.setattr("it_platform.routes.lookup", lambda *a, **k: [{"employee_no": "123", "name": "Persona Prueba"}])
+    client = app.test_client()
+    login(client)
+    with app.app_context():
+        admin = db.session.scalar(db.select(User).where(User.username == "admin"))
+        requester = db.session.scalar(db.select(User).where(User.username == "leader"))
+        asset = db.session.get(Asset, 1)
+        asset.alias, asset.serial, asset.brand, asset.model = "Equipo recepción", "SER-1", "HP", "ProBook"
+        asset.specs, asset.location = "16 GB RAM", "Oficina Piso"
+        db.session.add(AssetService(asset_id=1, kind="maintenance", performed_on=date(2026, 1, 1),
+                                    service_type="preventive", responsible="IT", description="Limpieza",
+                                    result="success", created_by=admin.id))
+        db.session.add(Ticket(requester_id=requester.id, asset_id=1, subject="Falla",
+                              description="No enciende", category="Soporte", priority="normal", status="new"))
+        db.session.commit()
+    assert client.post("/assets/1/assign", data={"employee_no": "123"}).status_code == 302
+    # Un equipo asignado no puede pasar a Disponible/En reparación sin devolución previa.
+    client.post("/assets/1/status", data={"status": "repair"})
+    with app.app_context():
+        assert db.session.get(Asset, 1).status == "assigned"
+    assert client.post("/assets/1/status", data={"status": "retired"}).status_code == 302
+    with app.app_context():
+        asset = db.session.get(Asset, 1)
+        assert asset.status == "retired"
+        assert (asset.alias, asset.serial, asset.brand, asset.model, asset.specs, asset.location) == (
+            "Equipo recepción", "SER-1", "HP", "ProBook", "16 GB RAM", "Oficina Piso")
+        assignments = db.session.scalars(db.select(Assignment).where(Assignment.asset_id == 1)).all()
+        assert len(assignments) == 1 and assignments[0].ended_at is not None
+        assert db.session.scalar(db.select(db.func.count()).select_from(AssetService)) == 1
+        assert db.session.scalar(db.select(db.func.count()).select_from(Ticket)) == 1
+        assert db.session.scalar(db.select(Audit).where(Audit.action == "asset.status.retired"))
+    page = client.get("/assets/1").get_data(as_text=True)
+    assert "Equipo recepción" in page and "Baja" in page and "se conservan" in page
+    assert "PC-001" in client.get("/assets?status=retired").get_data(as_text=True)
+    client.post("/assets/1/assign", data={"employee_no": "123"})
+    with app.app_context():
+        assert db.session.get(Asset, 1).status == "retired"
+        assert db.session.scalar(db.select(db.func.count()).select_from(Assignment)) == 1
+
+
 def test_duplicate_serial_and_templates(app):
     client = app.test_client()
     login(client)
