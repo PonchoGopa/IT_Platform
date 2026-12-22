@@ -10,12 +10,18 @@ from .asset_categories import ASSET_GROUPS, ASSET_TYPES, group_for_type
 bp = Blueprint("main", __name__)
 CATEGORIES = ASSET_TYPES
 STATUSES = {"available": "Disponible", "assigned": "Asignado", "repair": "En reparación", "retired": "Baja"}
-ASSET_LOCATIONS = ("Oficina Principal", "Oficina Gerencia", "Oficina Piso", "Taller de mantenimiento", "Oficina de embarques")
+ASSET_LOCATIONS = ("Oficina Principal", "Oficina Gerencia", "Oficina Piso", "Taller de mantenimiento", "Oficina de embarques", "IT Stock")
+CONDITIONS = ("Buena", "Aceptable", "Mala")
+CONDITION_ALIASES = {"good": "Buena", "buena": "Buena", "fair": "Aceptable", "aceptable": "Aceptable", "poor": "Mala", "mala": "Mala"}
+
+
+def normalize_condition(value):
+    return CONDITION_ALIASES.get((value or "").strip().lower())
 
 
 @bp.app_context_processor
 def context():
-    return {"statuses": STATUSES, "categories": CATEGORIES, "asset_groups": ASSET_GROUPS, "group_for_type": group_for_type,
+    return {"statuses": STATUSES, "conditions": CONDITIONS, "categories": CATEGORIES, "asset_groups": ASSET_GROUPS, "group_for_type": group_for_type,
             "asset_locations": ASSET_LOCATIONS, "is_it": bool(g.user and g.user.role in ("admin", "technician"))}
 
 
@@ -46,13 +52,20 @@ def assets():
     query = request.args.get("q", "").strip()[:100]
     selected_group = request.args.get("group", "")
     selected_status = request.args.get("status", "")
+    selected_condition = request.args.get("condition", "")
     if selected_group and selected_group not in ASSET_GROUPS:
         abort(400)
     if selected_status and selected_status not in STATUSES:
         abort(400)
+    if selected_condition:
+        selected_condition = normalize_condition(selected_condition)
+        if not selected_condition:
+            abort(400)
     stmt = db.select(Asset)
     if selected_status:
         stmt = stmt.where(Asset.status == selected_status)
+    if selected_condition:
+        stmt = stmt.where(Asset.condition == selected_condition)
     if selected_group:
         types = ASSET_GROUPS[selected_group]["types"]
         stmt = stmt.where(Asset.category.in_(types)) if selected_group != "other" else stmt.where(
@@ -70,7 +83,8 @@ def assets():
             Assignment.ended_at.is_(None)))
         assignments = {assignment.asset_id: assignment.employee_name for assignment in active}
     return render_template("assets.html", rows=rows, query=query, selected_group=selected_group,
-                           selected_status=selected_status, assignments=assignments)
+                           selected_status=selected_status, selected_condition=selected_condition,
+                           assignments=assignments)
 
 
 @bp.route("/assets/new", methods=["GET", "POST"])
@@ -106,6 +120,11 @@ def next_asset_code():
 def save_asset_form(asset=None):
     if request.method == "POST":
         fields = {k: request.form.get(k, "").strip() for k in ("code", "alias", "serial", "category", "brand", "model", "specs", "location")}
+        raw_condition = request.form.get("condition")
+        if raw_condition is None or not raw_condition.strip():
+            fields["condition"] = asset.condition if asset is not None else CONDITIONS[0]
+        else:
+            fields["condition"] = normalize_condition(raw_condition)
         if asset is None:
             fields["code"] = ""  # New codes are assigned by the server when saving.
         limits = {"alias": 120, "code": 50, "serial": 100, "brand": 80, "model": 100, "specs": 5000, "location": 120}
@@ -114,7 +133,7 @@ def save_asset_form(asset=None):
             selected_group not in ASSET_GROUPS or
             fields["category"] not in ASSET_GROUPS[selected_group]["types"])
         locations_invalid = fields["location"] and fields["location"] not in ASSET_LOCATIONS
-        if locations_invalid or group_mismatch or (asset is not None and not fields["code"]) or fields["category"] not in CATEGORIES or any(len(fields[k]) > limit for k, limit in limits.items()):
+        if locations_invalid or fields["condition"] not in CONDITIONS or group_mismatch or (asset is not None and not fields["code"]) or fields["category"] not in CATEGORIES or any(len(fields[k]) > limit for k, limit in limits.items()):
             flash("Revisa los campos y sus longitudes.", "error")
         else:
             fields["serial"] = fields["serial"] or None

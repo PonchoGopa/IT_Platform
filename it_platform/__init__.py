@@ -83,11 +83,18 @@ def create_app(test_config=None):
         from .models import AssetCodeCounter
         AssetCodeCounter.__table__.create(db.engine, checkfirst=True)
         columns = {column["name"] for column in inspect(db.engine).get_columns("asset")}
+        updated = False
         if "alias" not in columns:
             with db.engine.begin() as connection:
                 connection.execute(text("ALTER TABLE asset ADD COLUMN alias VARCHAR(120) NOT NULL DEFAULT ''"))
             click.echo("Campo alias agregado a los equipos.")
-        else:
+            updated = True
+        if "condition" not in columns:
+            with db.engine.begin() as connection:
+                connection.execute(text("ALTER TABLE asset ADD COLUMN `condition` VARCHAR(20) NOT NULL DEFAULT 'Buena'"))
+            click.echo("Campo condición agregado a los equipos.")
+            updated = True
+        if not updated:
             click.echo("El esquema ya está actualizado.")
 
     @app.cli.command("create-user")

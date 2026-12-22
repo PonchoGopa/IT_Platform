@@ -95,6 +95,18 @@ IT puede abrir Inventario, seleccionar el equipo y usar Editar equipo para corre
 
 IT puede cambiar el estado de un equipo a **Baja** desde su ficha. La baja no elimina el registro: se conservan todos los datos del equipo, su historial de asignaciones, tickets relacionados, mantenimientos, respaldos y credenciales. Si el equipo tiene una asignación vigente, esta se cierra automáticamente con su fecha de devolución y permanece en el historial. Los equipos dados de baja no pueden asignarse, siguen consultables con el filtro Baja del inventario y pueden reactivarse cambiando su estado. Esta actualización no necesita cambios de tablas.
 
+## Condición de equipos
+
+Cada equipo se califica con una **Condición**: `Buena`, `Aceptable` o `Mala`. Se captura al registrar o editar el equipo, se muestra en su ficha y en el inventario, y el inventario permite filtrar por condición. Los equipos existentes reciben `Buena` por defecto.
+
+En instalaciones existentes, antes de reiniciar el servicio ejecuta:
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app wsgi upgrade-db
+```
+
+Este comando agrega la columna `condition` a `asset` sin borrar datos y puede repetirse. Las instalaciones nuevas la reciben mediante `init-db`.
+
 ## Bóveda de credenciales
 
 Disponible desde Credenciales y desde el expediente de un equipo. Cifrado autenticado con clave externa, versiones, confirmación de contraseña de IT Platform y acceso global para IT mediante permiso explícito. Instrucciones de activación, respaldo y recuperación en `docs/boveda.md`. No habilitar secretos reales sin HTTPS y sin probar recuperación de clave y base.

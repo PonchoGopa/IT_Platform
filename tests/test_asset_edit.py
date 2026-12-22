@@ -48,7 +48,7 @@ def test_location_only_accepts_predefined_values(app):
     login(client)
     page = client.get("/assets/1/edit").get_data(as_text=True)
     for location in ["Oficina Principal", "Oficina Gerencia", "Oficina Piso",
-                     "Taller de mantenimiento", "Oficina de embarques"]:
+                     "Taller de mantenimiento", "Oficina de embarques", "IT Stock"]:
         assert location in page
     payload = {"code": "PC-001", "category": "Laptop", "location": "IT"}
     assert client.post("/assets/1/edit", data=payload).status_code == 200
@@ -114,6 +114,45 @@ def test_alias_upgrade_preserves_existing_assets_and_is_repeatable(app):
         assert "alias" in {c["name"] for c in inspect(db.engine).get_columns("asset")}
         asset = db.session.get(Asset, 1)
         assert asset.alias == "" and asset.display_name == asset.code == "PC-001"
+
+
+def test_condition_saved_validated_shown_and_filtered(app):
+    client = app.test_client()
+    login(client)
+    page = client.get("/assets/1/edit").get_data(as_text=True)
+    for value in ["Buena", "Aceptable", "Mala"]:
+        assert value in page
+    payload = {"code": "PC-001", "category": "Laptop", "condition": "Aceptable"}
+    assert client.post("/assets/1/edit", data=payload).status_code == 302
+    with app.app_context():
+        assert db.session.get(Asset, 1).condition == "Aceptable"
+        assert db.session.scalar(db.select(Audit).where(Audit.action == "asset.update.condition"))
+    assert "Aceptable" in client.get("/assets/1").get_data(as_text=True)
+    assert "PC-001" in client.get("/assets?condition=Aceptable").get_data(as_text=True)
+    assert "PC-001" not in client.get("/assets?condition=Mala").get_data(as_text=True)
+    assert client.get("/assets?condition=invalid").status_code == 400
+    payload["condition"] = "Excelente"
+    assert client.post("/assets/1/edit", data=payload).status_code == 200
+    with app.app_context():
+        assert db.session.get(Asset, 1).condition == "Aceptable"
+    assert client.post("/assets/new", data={"category": "Laptop"}).status_code == 302
+    with app.app_context():
+        created = db.session.scalar(db.select(Asset).where(Asset.code != "PC-001"))
+        assert created.condition == "Buena"
+
+
+def test_condition_upgrade_preserves_existing_assets_and_is_repeatable(app):
+    from sqlalchemy import text, inspect
+    with app.app_context():
+        with db.engine.begin() as connection:
+            connection.execute(text("ALTER TABLE asset DROP COLUMN condition"))
+    runner = app.test_cli_runner()
+    assert runner.invoke(args=["upgrade-db"]).exit_code == 0
+    assert runner.invoke(args=["upgrade-db"]).exit_code == 0
+    with app.app_context():
+        assert "condition" in {c["name"] for c in inspect(db.engine).get_columns("asset")}
+        asset = db.session.get(Asset, 1)
+        assert asset.condition == "Buena" and asset.code == "PC-001"
 
 
 def test_new_asset_codes_follow_numeric_history_and_ignore_submitted_code(app):

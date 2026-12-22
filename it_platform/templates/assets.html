@@ -7,19 +7,23 @@
     <option value="">Todas las categorías</option>
     {% for key, group in asset_groups.items() %}<option value="{{ key }}" {% if selected_group == key %}selected{% endif %}>{{ group.label }}</option>{% endfor %}
   </select>
+  <select name="condition" aria-label="Filtrar por condición">
+    <option value="">Todas las condiciones</option>
+    {% for value in conditions %}<option value="{{ value }}" {% if selected_condition == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+  </select>
   {% if is_it %}<select name="status" aria-label="Filtrar por estado">
     <option value="">Todos los estados</option>
     {% for key, label in statuses.items() %}<option value="{{ key }}" {% if selected_status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
   </select>{% endif %}
   <button>Buscar</button>
-  {% if query or selected_group or selected_status %}<a href="{{ url_for('main.assets') }}">Limpiar</a>{% endif %}
+  {% if query or selected_group or selected_status or selected_condition %}<a href="{{ url_for('main.assets') }}">Limpiar</a>{% endif %}
 </form>
 <div class="card table"><table>
-<thead><tr><th>Alias / código</th><th>Categoría</th><th>Equipo / tipo</th><th>Empleado</th><th>Ubicación</th><th>Estado</th></tr></thead>
+<thead><tr><th>Alias / código</th><th>Categoría</th><th>Equipo / tipo</th><th>Empleado</th><th>Ubicación</th><th>Condición</th><th>Estado</th></tr></thead>
 <tbody>{% for a in rows %}<tr>
 <td><a href="{{ url_for('main.asset_detail', asset_id=a.id) }}">{{ a.display_name }}</a></td>
 <td>{{ asset_groups[group_for_type(a.category)].label }}</td>
-<td>{{ a.category }} · {{ a.brand }} {{ a.model }}</td><td>{{ assignments.get(a.id, 'Sin asignar') }}</td><td>{{ a.location }}</td><td><span class="badge">{{ statuses[a.status] }}</span></td>
-</tr>{% else %}<tr><td colspan="6">No hay equipos para mostrar.</td></tr>{% endfor %}</tbody>
+<td>{{ a.category }} · {{ a.brand }} {{ a.model }}</td><td>{{ assignments.get(a.id, 'Sin asignar') }}</td><td>{{ a.location }}</td><td>{{ a.condition }}</td><td><span class="badge">{{ statuses[a.status] }}</span></td>
+</tr>{% else %}<tr><td colspan="7">No hay equipos para mostrar.</td></tr>{% endfor %}</tbody>
 </table></div><p class="muted">Hasta 200 resultados. Usa los filtros para acotar.</p>
 {% endblock %}

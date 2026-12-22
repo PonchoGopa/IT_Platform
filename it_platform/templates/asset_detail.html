@@ -11,6 +11,7 @@
   <p class="muted">{{ asset_groups[group_for_type(asset.category)].label }}</p>
   <h2>{{ asset.category }} · {{ asset.brand }} {{ asset.model }}</h2>
   <p>Serie: {{ asset.serial or 'Sin registrar' }} · Ubicación: {{ asset.location or 'Sin registrar' }}</p>
+  <p>Condición: {{ asset.condition }}</p>
   <p class="pre">{{ asset.specs }}</p>
   {% if asset.status == 'retired' %}<p class="muted">Equipo dado de baja. Su información, historial, tickets, mantenimientos y credenciales se conservan.</p>{% endif %}
 </section>

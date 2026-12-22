@@ -35,6 +35,7 @@ class Asset(db.Model):
     model = db.Column(db.String(100), default="")
     specs = db.Column(db.Text, default="")
     location = db.Column(db.String(120), default="")
+    condition = db.Column(db.String(20), nullable=False, default="Buena", server_default="Buena")
     status = db.Column(db.String(30), nullable=False, default="available")
     created_at = db.Column(db.DateTime, default=now, nullable=False)
 
